@@ -470,8 +470,13 @@ class ObfMetric(ABC):
                     )
 
                     # Apply reduction
-                    pos_rep, _ = reps_reduce(pos_inp_b, pos_tgt_b, pos_mask_b)
-                    neg_rep, _ = reps_reduce(neg_inp_b, neg_tgt_b, neg_mask_b)
+                    pos_rep, pos_rep_mask = reps_reduce(pos_inp_b, pos_tgt_b, pos_mask_b)
+                    neg_rep, neg_rep_mask = reps_reduce(neg_inp_b, neg_tgt_b, neg_mask_b)
+
+                    # Drop <pad> positions added by batching, so fit() doesn't
+                    # train on them as labelled tokens
+                    pos_rep = pos_rep[:, :, pos_rep_mask[0].to(pos_rep.device)]
+                    neg_rep = neg_rep[:, :, neg_rep_mask[0].to(neg_rep.device)]
 
                     # Transfer to CPU
                     pos_rep = pos_rep.detach().to("cpu")
